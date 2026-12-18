@@ -1,0 +1,21 @@
+{
+  "contract": "ichna.recall",
+  "version": 3,
+  "operation": "record",
+  "request_id": "req-record-denied-0003",
+  "profile": "surface.tool",
+  "outcome": "failed",
+  "page": {
+    "cursor": null,
+    "next": null,
+    "complete": true,
+    "snapshot": null
+  },
+  "coverage": [],
+  "limits": { "results": 5, "snippet_chars": 600, "record_chars": 0, "bytes": 2097152 },
+  "redaction": { "version": "r2", "guarantee": "best-effort" },
+  "selection": { "mode": "ranked", "model": "qwen3-14b", "fallback": false },
+  "notices": [],
+  "results": [],
+  "error": { "code": "policy_denied", "retryable": false }
+}

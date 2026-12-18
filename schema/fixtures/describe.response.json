@@ -1,0 +1,17 @@
+{
+  "contract": "ichna.recall",
+  "version": 3,
+  "operation": "describe",
+  "request_id": "req-describe-0004",
+  "profile": "surface.tool",
+  "capabilities": {
+    "versions": [2, 3],
+    "operations": ["describe", "search", "provenance", "record", "session"],
+    "modes": ["quick", "ranked"],
+    "sources": ["all", "chat", "command"]
+  },
+  "operations": ["describe", "search", "provenance"],
+  "profiles": ["maintenance.cli", "skill.cli", "surface.tool", "surface.palette", "surface.archival"],
+  "limits": { "results": 5, "snippet_chars": 600, "record_chars": 0, "bytes": 2097152 },
+  "redaction": { "version": "r2", "guarantee": "best-effort" }
+}

@@ -1,0 +1,8 @@
+{
+  "contract": "ichna.recall",
+  "version": 3,
+  "operation": "describe",
+  "request_id": "req-describe-0004",
+  "profile": "surface.tool",
+  "arguments": {}
+}

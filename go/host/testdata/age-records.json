@@ -1,0 +1,9 @@
+[
+  {"id": "old", "time": "2025-01-01T00:00:00.000000Z", "source": "fixture", "kind": "user", "host": "fixture", "session_id": "s1"},
+  {"id": "edge", "time": "2025-12-02T23:59:59.000000Z", "source": "fixture", "kind": "user", "host": "fixture", "session_id": "s1"},
+  {"id": "new", "time": "2026-05-31T23:59:59.000000Z", "source": "fixture", "kind": "assistant", "host": "fixture", "session_id": "s2"},
+  {"id": "space", "time": "2026-05-01 00:00:00", "source": "fixture", "kind": "user", "host": "fixture", "session_id": "s2"},
+  {"id": "offset", "time": "2026-04-01T00:00:00+02:00", "source": "fixture", "kind": "user", "host": "fixture", "session_id": "s3"},
+  {"id": "unknown", "time": "", "source": "fixture", "kind": "user", "host": "fixture", "session_id": "s3"},
+  {"id": "invalid", "time": "not-a-date", "source": "fixture", "kind": "user", "host": "fixture", "session_id": "s3"}
+]

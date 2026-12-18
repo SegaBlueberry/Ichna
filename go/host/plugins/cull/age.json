@@ -1,0 +1,10 @@
+{
+  "contract": "ichna.cull.plugin",
+  "version": 1,
+  "id": "age",
+  "kind": "policy",
+  "mode": "evaluate",
+  "redaction_profile": "metadata",
+  "description": "Drop records older than a retention window; keep unknown dates.",
+  "capabilities": []
+}

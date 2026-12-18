@@ -1,0 +1,47 @@
+{
+  "decisions": [
+    {
+      "id": "old",
+      "decision": "drop",
+      "reason": "older-than-retention",
+      "expires_at": null
+    },
+    {
+      "id": "edge",
+      "decision": "drop",
+      "reason": "older-than-retention",
+      "expires_at": null
+    },
+    {
+      "id": "new",
+      "decision": "keep",
+      "reason": "within-retention",
+      "expires_at": null
+    },
+    {
+      "id": "space",
+      "decision": "keep",
+      "reason": "within-retention",
+      "expires_at": null
+    },
+    {
+      "id": "offset",
+      "decision": "keep",
+      "reason": "within-retention",
+      "expires_at": null
+    },
+    {
+      "id": "unknown",
+      "decision": "keep",
+      "reason": "unknown-time",
+      "expires_at": null
+    },
+    {
+      "id": "invalid",
+      "decision": "keep",
+      "reason": "unknown-time",
+      "expires_at": null
+    }
+  ],
+  "error": null
+}

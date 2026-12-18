@@ -1,0 +1,16 @@
+{
+  "contract": "ichna.recall",
+  "version": 3,
+  "operation": "search",
+  "request_id": "req-search-quick-0001",
+  "profile": "skill.cli",
+  "arguments": {
+    "terms": ["widget", "recall"],
+    "source": "all",
+    "mode": "quick",
+    "order": "relevance",
+    "window": { "from": "2026-11-01", "to": null },
+    "page": { "cursor": null, "size": 32 },
+    "local_only": false
+  }
+}

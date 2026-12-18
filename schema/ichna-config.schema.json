@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ichna:config:1",
+  "title": "Ichna configuration, version 1",
+  "description": "Declarative configuration contract. A configuration file chooses values; it never executes code. Absent keys take the built-in defaults documented in the schema README. Unknown keys are rejected rather than ignored.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract": { "$ref": "#/$defs/contractName" },
+    "version": { "$ref": "#/$defs/version" },
+    "archive": { "$ref": "#/$defs/archive" },
+    "recall": { "$ref": "#/$defs/recall" },
+    "peers": { "$ref": "#/$defs/peers" },
+    "plugins": { "$ref": "#/$defs/plugins" },
+    "remote": { "$ref": "#/$defs/remote" },
+    "inference": { "$ref": "#/$defs/inference" }
+  },
+  "$defs": {
+    "contractName": {
+      "const": "ichna.config",
+      "description": "Optional. Present means the file declares itself; absent means the same thing for version 1."
+    },
+    "version": {
+      "const": 1,
+      "description": "Optional. Unsupported versions are rejected."
+    },
+    "archive": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^(?:~|/|\\$HOME/)",
+          "description": "Absolute path or ~-relative path to the private archive. A leading $HOME/ is accepted and expanded."
+        },
+        "mode": {
+          "const": "0600",
+          "description": "The only permitted mode. A configuration cannot make the archive group- or world-readable."
+        }
+      }
+    },
+    "recall": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["quick", "ranked"],
+          "description": "quick needs no key, no network and no provider. ranked requires inference.provider other than none. There is no automatic promotion between them."
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "deadline_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300,
+          "description": "One global deadline for a search across every peer, not a per-peer timeout."
+        },
+        "local_only": {
+          "type": "boolean",
+          "description": "Skip peers and search this machine only."
+        }
+      }
+    },
+    "peers": {
+      "type": "array",
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/peer" },
+      "description": "Machines you control and have authenticated. Names must be unique; the schema cannot express that, so config check enforces it."
+    },
+    "peer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "transport", "address"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Stable identity used in provenance. Lowercase, no dots or underscores."
+        },
+        "transport": {
+          "type": "string",
+          "enum": ["ssh"],
+          "description": "SSH is the only supported transport."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^\\S+$",
+          "description": "SSH destination without a user part: a host alias, hostname or address."
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-z_][a-z0-9_-]*$"
+        }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mnemai": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "opencode": {
+              "type": "boolean",
+              "description": "Ingest OpenCode chat text. Absent means auto: enabled when the local OpenCode store exists."
+            },
+            "claude": {
+              "type": "boolean",
+              "description": "Ingest Claude Code chat text. Absent means auto: enabled when a local Claude store exists."
+            },
+            "atuin": {
+              "type": "boolean",
+              "description": "Read redacted shell command history from Atuin. Absent means auto: enabled when the local Atuin database exists. Set false to keep command history out of recall entirely."
+            }
+          },
+          "description": "Mnemai source plugins. An absent or empty table means auto; a plugin id set to false is skipped."
+        },
+        "stele": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "jsonl": {
+              "type": "boolean",
+              "description": "Enable the JSONL sink. An absent key defaults to true; the sink still requires an explicit destination on each export."
+            }
+          },
+          "description": "Stele sink plugins. A sink writes a bounded, redacted selection to a destination the operator names; it can never delete or write the archive."
+        },
+        "cull": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "policy": {
+              "type": "string",
+              "enum": ["age", "none"],
+              "default": "age",
+              "description": "Pruning policy plugin used by the core. 'age' delegates the decision to the Cull age plugin; 'none' uses the core's built-in age rule and loads no plugin."
+            }
+          },
+          "description": "Cull pruning-policy plugins. The core performs any deletion; a policy only returns keep/drop decisions and a failure always keeps."
+        }
+      },
+      "description": "Plugin hosts. Mnemai reads sources, Stele writes a bounded redacted export, and Cull supplies pruning decisions. Unknown hosts, ids and settings are rejected."
+    },
+    "remote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "pattern": "^(?:~|/|\\$HOME/)[A-Za-z0-9._/-]*$",
+          "description": "Directory on each peer that holds sync.py and recall.py. A leading ~ or $HOME/ is expanded by the peer's shell. Whitespace and shell metacharacters are rejected so the quoted remote command cannot be broken out of."
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["none", "openai-compatible"],
+          "description": "none is the default and a complete configuration: quick search, no key, no network. openai-compatible covers self-hosted and hosted endpoints."
+        },
+        "endpoint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^https?://\\S+$",
+          "description": "Chat-completions URL. Plain http is accepted for a private endpoint; config check warns about it."
+        },
+        "model": {
+          "description": "One model name, or an ordered fallback chain. The first is the primary; each later model is tried once on an operational or response failure.",
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._:/-]+$"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._:/-]+$"
+              }
+            }
+          ]
+        },
+        "thinking_models": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._:/-]+$"
+          },
+          "description": "Model aliases that need Ollama's think:false so a bounded completion returns final JSON instead of only reasoning content."
+        },
+        "api_key_env": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "Name of the environment variable holding the credential. Never the credential itself."
+        },
+        "allow_remote": {
+          "type": "boolean",
+          "description": "Required when the endpoint is not provably local, because enabling it sends redacted private text to a third party."
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "provider": { "const": "openai-compatible" } },
+            "required": ["provider"]
+          },
+          "then": {
+            "required": ["endpoint", "model", "api_key_env"]
+          }
+        }
+      ]
+    }
+  }
+}

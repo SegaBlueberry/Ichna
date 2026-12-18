@@ -1,0 +1,479 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ichna:recall:3",
+  "title": "Ichna recall contract, version 3",
+  "description": "Read-only request/response contract between an Ichna core and a recall surface. Two entry points: #/$defs/request and #/$defs/response. Validate a message against the entry point, not the document root. Every operation is read-only; refresh, sync, handoff and prune are separate operator commands outside this contract.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" }
+  ],
+  "$defs": {
+    "contractName": {
+      "const": "ichna.recall"
+    },
+    "version": {
+      "const": 3
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "description": "Opaque client-chosen id echoed unchanged. Not a secret and not a capability."
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_.-]+$",
+      "description": "Server-side capability profile. The helper maps this id to allowed operations and limits in schema/profiles.json. A client cannot widen its own powers by naming a different profile: an undeclared profile is rejected, never defaulted upward."
+    },
+    "hostName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "source": {
+      "type": "string",
+      "enum": ["chat", "command"],
+      "description": "Contract vocabulary. Schema-2 peers spell the command source \"atuin\"; a v3 implementation translates at its own version boundary and never leaks the upstream tool name into v3 payloads."
+    },
+    "sourceFilter": {
+      "type": "string",
+      "enum": ["all", "chat", "command"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["quick", "ranked"],
+      "description": "quick: redacted, unranked, no model and no network. ranked: model-selected over redacted evidence. There is no automatic promotion from quick to ranked."
+    },
+    "dateOnly": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Inclusive local calendar date, interpreted in the initiating host's timezone."
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": { "$ref": "#/$defs/dateOnly" },
+        "to": { "$ref": "#/$defs/dateOnly" }
+      },
+      "description": "Both bounds are optional; omission means unbounded on that side."
+    },
+    "cursor": {
+      "type": ["string", "null"],
+      "maxLength": 256,
+      "description": "Opaque pagination token bound to the request, profile and archive watermark. Never construct or parse it client-side."
+    },
+    "pageRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cursor": { "$ref": "#/$defs/cursor" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 32 }
+      }
+    },
+    "searchArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["terms"],
+      "properties": {
+        "terms": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "source": { "$ref": "#/$defs/sourceFilter" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "order": { "type": "string", "enum": ["relevance", "oldest", "newest"] },
+        "window": { "$ref": "#/$defs/window" },
+        "page": { "$ref": "#/$defs/pageRequest" },
+        "local_only": { "type": "boolean" }
+      },
+      "description": "There is no termless browse: terms is required and must be non-empty. The combined length of terms is capped at 200 characters by the helper, which is a cross-field limit a schema cannot express."
+    },
+    "provenanceArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordId" }
+      }
+    },
+    "recordArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordId" },
+        "max_chars": { "type": "integer", "minimum": 1, "maximum": 8000 }
+      }
+    },
+    "sessionArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordId" },
+        "radius": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "max_chars": { "type": "integer", "minimum": 1, "maximum": 12000 }
+      },
+      "description": "Bounded nearby dialogue from the archived session. Not a transcript: radius and max_chars are ceilings, and the helper may return less."
+    },
+    "describeArguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "recordId": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{32}|[0-9a-f]{64})$",
+      "description": "Lowercase 32-hex command record id or 64-hex chat record id."
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "version", "operation", "request_id", "profile", "arguments"],
+      "properties": {
+        "contract": { "$ref": "#/$defs/contractName" },
+        "version": { "$ref": "#/$defs/version" },
+        "operation": {
+          "type": "string",
+          "enum": ["describe", "search", "provenance", "record", "session"]
+        },
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "profile": { "$ref": "#/$defs/profileId" },
+        "arguments": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "operation": { "const": "describe" } }, "required": ["operation"] },
+          "then": { "properties": { "arguments": { "$ref": "#/$defs/describeArguments" } } }
+        },
+        {
+          "if": { "properties": { "operation": { "const": "search" } }, "required": ["operation"] },
+          "then": { "properties": { "arguments": { "$ref": "#/$defs/searchArguments" } } }
+        },
+        {
+          "if": { "properties": { "operation": { "const": "provenance" } }, "required": ["operation"] },
+          "then": { "properties": { "arguments": { "$ref": "#/$defs/provenanceArguments" } } }
+        },
+        {
+          "if": { "properties": { "operation": { "const": "record" } }, "required": ["operation"] },
+          "then": { "properties": { "arguments": { "$ref": "#/$defs/recordArguments" } } }
+        },
+        {
+          "if": { "properties": { "operation": { "const": "session" } }, "required": ["operation"] },
+          "then": { "properties": { "arguments": { "$ref": "#/$defs/sessionArguments" } } }
+        }
+      ]
+    },
+    "response": {
+      "oneOf": [
+        { "$ref": "#/$defs/describeResponse" },
+        { "$ref": "#/$defs/resultResponse" }
+      ]
+    },
+    "describeResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "version", "operation", "request_id", "profile", "capabilities", "operations", "profiles", "limits", "redaction"],
+      "properties": {
+        "contract": { "$ref": "#/$defs/contractName" },
+        "version": { "$ref": "#/$defs/version" },
+        "operation": { "const": "describe" },
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "profile": { "$ref": "#/$defs/profileId" },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["versions", "operations", "modes", "sources"],
+          "properties": {
+            "versions": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "integer", "minimum": 1 }
+            },
+            "operations": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "enum": ["describe", "search", "provenance", "record", "session"] }
+            },
+            "modes": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/mode" }
+            },
+            "sources": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/sourceFilter" }
+            }
+          }
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Operations this profile may call. A profile is never granted more than the server lists here.",
+          "items": { "type": "string", "enum": ["describe", "search", "provenance", "record", "session"] }
+        },
+        "profiles": {
+          "type": "array",
+          "description": "Profile ids this server knows. Naming an id absent from this list is rejected.",
+          "items": { "$ref": "#/$defs/profileId" }
+        },
+        "limits": { "$ref": "#/$defs/limits" },
+        "redaction": { "$ref": "#/$defs/redaction" }
+      }
+    },
+    "resultResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract", "version", "operation", "request_id", "profile", "outcome", "page", "coverage", "limits", "redaction", "selection", "notices", "results", "error"],
+      "properties": {
+        "contract": { "$ref": "#/$defs/contractName" },
+        "version": { "$ref": "#/$defs/version" },
+        "operation": { "type": "string", "enum": ["search", "provenance", "record", "session"] },
+        "request_id": { "$ref": "#/$defs/requestId" },
+        "profile": { "$ref": "#/$defs/profileId" },
+        "outcome": {
+          "type": "string",
+          "enum": ["ok", "partial", "failed", "cancelled"]
+        },
+        "page": { "$ref": "#/$defs/pageResponse" },
+        "coverage": {
+          "type": "array",
+          "description": "One entry per host and source the helper considered. Missing coverage is an error, not an empty result.",
+          "items": { "$ref": "#/$defs/coverageItem" }
+        },
+        "limits": { "$ref": "#/$defs/limits" },
+        "redaction": { "$ref": "#/$defs/redaction" },
+        "selection": { "$ref": "#/$defs/selection" },
+        "notices": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/notice" }
+        },
+        "results": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/result" }
+        },
+        "error": { "$ref": "#/$defs/errorOrNull" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "outcome": { "const": "failed" } }, "required": ["outcome"] },
+          "then": {
+            "properties": {
+              "results": { "maxItems": 0 },
+              "error": { "$ref": "#/$defs/error" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "outcome": { "enum": ["ok", "partial"] } }, "required": ["outcome"] },
+          "then": {
+            "properties": {
+              "error": { "type": "null" },
+              "coverage": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "outcome": { "const": "cancelled" } }, "required": ["outcome"] },
+          "then": {
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code", "retryable"],
+                "properties": {
+                  "code": { "const": "cancelled" },
+                  "retryable": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pageResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cursor", "next", "complete", "snapshot"],
+      "properties": {
+        "cursor": { "$ref": "#/$defs/cursor" },
+        "next": { "$ref": "#/$defs/cursor" },
+        "complete": {
+          "type": "boolean",
+          "description": "True only when the result set is exhausted. Truncation by an output limit is reported through the output_limit error or a notice, never by this flag alone."
+        },
+        "snapshot": {
+          "type": ["string", "null"],
+          "maxLength": 128,
+          "description": "Opaque archive watermark the page was read at. A cursor presented after the watermark moves must fail with cursor_expired rather than silently repeat or skip records."
+        }
+      }
+    },
+    "coverageItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "source", "status", "as_of"],
+      "properties": {
+        "host": { "$ref": "#/$defs/hostName" },
+        "source": { "$ref": "#/$defs/source" },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "skipped", "unavailable", "invalid", "error"]
+        },
+        "as_of": {
+          "type": ["string", "null"],
+          "maxLength": 40,
+          "description": "Freshness of that host's archive when known, as an ISO-8601 UTC timestamp. Null when unknown; never inferred."
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["results", "snippet_chars", "record_chars", "bytes"],
+      "properties": {
+        "results": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "snippet_chars": { "type": "integer", "minimum": 1, "maximum": 4000 },
+        "record_chars": { "type": "integer", "minimum": 0, "maximum": 12000 },
+        "bytes": { "type": "integer", "minimum": 1, "maximum": 8388608 }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "guarantee"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "guarantee": { "const": "best-effort" }
+      },
+      "description": "Names the redaction rule set that produced the payload so a change is visible rather than inferred. Redaction is best-effort."
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "model", "fallback"],
+      "properties": {
+        "mode": { "$ref": "#/$defs/mode" },
+        "model": {
+          "type": ["string", "null"],
+          "maxLength": 128,
+          "description": "Configured model id when ranked, otherwise null. Informational: no client may use it to choose a route."
+        },
+        "fallback": {
+          "type": "boolean",
+          "description": "True only if a secondary model produced this ranking."
+        }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "text"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["untrusted_evidence", "redaction_best_effort", "stale_archive", "unranked_sources", "partial_coverage", "output_truncated"]
+        },
+        "text": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "errorOrNull": {
+      "oneOf": [
+        { "$ref": "#/$defs/error" },
+        { "type": "null" }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "retryable"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_argument",
+            "unsupported_version",
+            "unsupported_operation",
+            "policy_denied",
+            "archive_unavailable",
+            "peer_unavailable",
+            "cursor_expired",
+            "output_limit",
+            "cancelled",
+            "inference_failed"
+          ]
+        },
+        "retryable": { "type": "boolean" }
+      },
+      "description": "Fixed machine-readable failure. There is no free-form message field: diagnostics must not echo private input or upstream text."
+    },
+    "result": {
+      "oneOf": [
+        { "$ref": "#/$defs/chatResult" },
+        { "$ref": "#/$defs/commandResult" }
+      ]
+    },
+    "chatResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "recorded_hosts", "querying_hosts", "timestamp_ns", "session_id", "snippet", "client", "time"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordId" },
+        "source": { "const": "chat" },
+        "recorded_hosts": { "$ref": "#/$defs/hostList" },
+        "querying_hosts": { "$ref": "#/$defs/hostList" },
+        "timestamp_ns": { "type": "null" },
+        "session_id": { "$ref": "#/$defs/sessionId" },
+        "snippet": { "type": "string", "maxLength": 4000 },
+        "client": {
+          "type": "string",
+          "enum": ["opencode", "claude", "claude_code", "[withheld]"]
+        },
+        "time": {
+          "type": ["string", "null"],
+          "maxLength": 40,
+          "description": "Original record timestamp as stored. Null when absent or unparseable; never repaired."
+        }
+      }
+    },
+    "commandResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "recorded_hosts", "querying_hosts", "timestamp_ns", "session_id", "command", "exit"],
+      "properties": {
+        "id": { "$ref": "#/$defs/recordId" },
+        "source": { "const": "command" },
+        "recorded_hosts": { "$ref": "#/$defs/hostList" },
+        "querying_hosts": { "$ref": "#/$defs/hostList" },
+        "timestamp_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "session_id": { "$ref": "#/$defs/sessionId" },
+        "command": { "type": "string", "maxLength": 4000 },
+        "exit": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+        "cwd": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "hostList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/hostName" }
+    },
+    "sessionId": {
+      "type": ["string", "null"],
+      "maxLength": 80,
+      "description": "Recognized session id, null, or the literal \"[withheld]\" when the stored value is not a recognized form. Never clipped or partially echoed."
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# Private runtime data; never commit an archive, export or handoff. The default
+# layout keeps these beside the checkout, so ignore the data directories too.
+*.sqlite3
+*.sqlite3.pre-sync-*
+ichna.jsonl
+/exports/
+/handoffs/
+
+# Python bytecode and local environments.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor and OS noise.
+.DS_Store

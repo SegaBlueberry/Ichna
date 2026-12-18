@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ichna:cull-plugin:1",
+  "title": "Ichna Cull pruning-policy plugin manifest",
+  "description": "Manifest for an Ichna Cull pruning-policy plugin. A policy receives metadata-only records from the core and returns one keep/drop decision per record. The core performs any deletion; missing, malformed or failed decisions keep the record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "version", "id", "kind", "mode", "redaction_profile", "description", "capabilities"],
+  "properties": {
+    "contract": {
+      "const": "ichna.cull.plugin"
+    },
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "kind": {
+      "const": "policy"
+    },
+    "mode": {
+      "const": "evaluate"
+    },
+    "redaction_profile": {
+      "const": "metadata",
+      "description": "Policies receive provenance and timestamps only, not record text."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 0,
+      "description": "Policies declare no host capability. The core supplies records as data and performs any deletion."
+    }
+  }
+}

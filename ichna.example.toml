@@ -1,0 +1,87 @@
+# Ichna configuration example.
+#
+# Copy to ~/.config/ichna/ichna.toml and edit. Every key is optional; absent
+# keys use the built-in defaults documented in schema/README.md. Unknown keys are
+# rejected rather than ignored.
+#
+# Validate without touching the archive or a peer:
+#   python3 config_check.py --path ~/.config/ichna/ichna.toml
+
+[archive]
+# Absolute or ~-relative path to the private archive.
+path = "~/.local/share/ichna/archive.sqlite3"
+# The only permitted mode. You cannot make the archive group- or world-readable.
+mode = "0600"
+
+[recall]
+# "quick" needs no key, no network and no provider. "ranked" needs [inference].
+mode = "quick"
+max_results = 32
+# One budget for a search across every peer, not a per-peer timeout.
+deadline_seconds = 45
+local_only = false
+
+# Peers are machines you control and have authenticated. One block per host.
+# Names are stable provenance identities and must be unique.
+#
+# [[peers]]
+# name = "laptop"
+# transport = "ssh"
+# address = "laptop.lan"
+# user = "alice"
+
+[remote]
+# Directory on each peer that holds sync.py and recall.py. A leading ~ or
+# $HOME/ is expanded by the peer's shell. With no peers this is unused.
+runtime = "~/.local/share/ichna"
+
+[plugins.mnemai]
+# Mnemai is the source plugin host. An absent or empty table means auto: each
+# shipped source plugin is enabled, and reports availability separately.
+# Set an id to false to keep that source out of refresh and recall.
+#
+# opencode = true    # OpenCode chat text (ingested into the archive)
+# claude   = true    # Claude Code chat text (ingested into the archive)
+# atuin    = true    # redacted shell command history (read live, never copied)
+#
+# Command history is optional. `atuin = false` removes it from recall entirely;
+# records are still redacted by the core before any disclosure.
+
+[plugins.stele]
+# Stele is the sink plugin host. The flag enables the host, not an export:
+# every invocation still names an explicit destination under the declared root.
+# A sink writes a complete, private snapshot and never appends or deletes.
+#
+# jsonl = true     # bounded, redacted JSONL export; replaced atomically
+
+[plugins.cull]
+# Cull is the pruning-policy host. The core always performs the backup and
+# deletion; a policy only returns metadata-based keep/drop decisions.
+#
+# policy = "age"   # shipped age policy
+# policy = "none"  # core's built-in age rule; loads no policy plugin
+
+[inference]
+# "none" is the default and a complete configuration: quick search only.
+provider = "none"
+
+# To enable ranked search, replace the block above with the following and set
+# recall.mode = "ranked". One OpenAI-compatible shape covers self-hosted and
+# hosted endpoints.
+#
+# [inference]
+# provider = "openai-compatible"
+# endpoint = "http://127.0.0.1:4000/v1/chat/completions"
+# # One model name, or an ordered fallback chain (up to 8). The first is the
+# # primary; each later model is tried once on an operational or response
+# # failure, never on a bad request.
+# model = ["your-model-name", "your-fallback-model"]
+# # Aliases that need Ollama's think:false to return final JSON instead of only
+# # reasoning content. Leave empty for most models.
+# thinking_models = []
+# # The variable NAME, never the key itself.
+# api_key_env = "OPENAI_API_KEY"
+# # Must be true for any endpoint that is not provably local. Enabling it sends
+# # redacted private text to that endpoint.
+# allow_remote = false
+# timeout_seconds = 120

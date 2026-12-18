@@ -1,0 +1,33 @@
+{
+  "contract": "ichna.config",
+  "version": 1,
+  "archive": {
+    "path": "~/.local/share/ichna/archive.sqlite3",
+    "mode": "0600"
+  },
+  "recall": {
+    "mode": "ranked",
+    "max_results": 32,
+    "deadline_seconds": 60,
+    "local_only": false
+  },
+  "peers": [
+    { "name": "laptop", "transport": "ssh", "address": "192.0.2.10" },
+    { "name": "desktop", "transport": "ssh", "address": "desktop.lan", "user": "alice" }
+  ],
+  "plugins": {
+    "mnemai": {
+      "opencode": true,
+      "claude": true,
+      "atuin": false
+    }
+  },
+  "inference": {
+    "provider": "openai-compatible",
+    "endpoint": "http://127.0.0.1:4000/v1/chat/completions",
+    "model": "qwen3-14b",
+    "api_key_env": "OPENAI_API_KEY",
+    "allow_remote": false,
+    "timeout_seconds": 120
+  }
+}

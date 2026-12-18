@@ -1,0 +1,48 @@
+{
+  "contract": "ichna.recall",
+  "version": 3,
+  "description": "Server-side capability profiles for the recall contract. A profile id is the only thing a surface may claim; the helper looks it up here and grants exactly what this file lists. Write operations are absent by construction: refresh, sync, handoff, prune, export and import are operator commands, not recall operations, and no profile can reach them.",
+  "always_granted": ["describe"],
+  "profiles": {
+    "maintenance.cli": {
+      "description": "The operator CLI on a trusted local terminal: full read access including bounded record and session text.",
+      "operations": ["search", "provenance", "record", "session"],
+      "modes": ["quick", "ranked"],
+      "sources": ["all", "chat", "command"],
+      "local_only": false,
+      "limits": { "results": 32, "snippet_chars": 600, "record_chars": 8000, "bytes": 4194304 }
+    },
+    "skill.cli": {
+      "description": "The Ichna skill used by OpenCode and Claude Code. Same helper as maintenance, because session continuation needs record and session text; a human is present to approve each named operation.",
+      "operations": ["search", "provenance", "record", "session"],
+      "modes": ["quick", "ranked"],
+      "sources": ["all", "chat", "command"],
+      "local_only": false,
+      "limits": { "results": 32, "snippet_chars": 600, "record_chars": 4000, "bytes": 1048576 }
+    },
+    "surface.tool": {
+      "description": "An interactive client that calls history recall as a tool. Ranked search and provenance only; runs without per-call human approval.",
+      "operations": ["search", "provenance"],
+      "modes": ["ranked"],
+      "sources": ["all", "chat", "command"],
+      "local_only": false,
+      "limits": { "results": 5, "snippet_chars": 600, "record_chars": 0, "bytes": 2097152 }
+    },
+    "surface.palette": {
+      "description": "A display-only launcher or palette surface. Unranked, local-only; it never reaches a model or a peer through this contract.",
+      "operations": ["search"],
+      "modes": ["quick"],
+      "sources": ["all", "chat", "command"],
+      "local_only": true,
+      "limits": { "results": 32, "snippet_chars": 600, "record_chars": 0, "bytes": 1048576 }
+    },
+    "surface.archival": {
+      "description": "A Stele sink such as a notes or archival integration. It may read bounded record and session text to write an archive, but it cannot rank, sync or export the store.",
+      "operations": ["search", "provenance", "record", "session"],
+      "modes": ["quick"],
+      "sources": ["all", "chat", "command"],
+      "local_only": false,
+      "limits": { "results": 32, "snippet_chars": 600, "record_chars": 8000, "bytes": 4194304 }
+    }
+  }
+}

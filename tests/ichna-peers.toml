@@ -1,0 +1,15 @@
+# Fixture peer roster for the offline test suite.
+#
+# Runtime helpers read peers from configuration, never from a hardcoded default,
+# so tests that exercise fan-out, provenance or the wire protocol point
+# ICHNA_CONFIG here. Tests that check path precedence pass an explicit path or
+# environ and are unaffected.
+[[peers]]
+name = "alpha"
+transport = "ssh"
+address = "alpha"
+
+[[peers]]
+name = "beta"
+transport = "ssh"
+address = "beta"

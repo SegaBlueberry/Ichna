@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ichna:stele-plugin:1",
+  "title": "Ichna Stele sink plugin manifest",
+  "description": "Manifest for an Ichna Stele sink plugin. A sink receives a bounded, already-redacted selection from the core and writes it to a destination named by the operator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "version",
+    "id",
+    "kind",
+    "mode",
+    "redaction_profile",
+    "description",
+    "capabilities"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ichna.stele.plugin",
+      "description": "Identifies the document type. The value must equal ichna.stele.plugin."
+    },
+    "version": {
+      "const": 1,
+      "description": "Manifest schema version. Unsupported versions are rejected."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "kind": {
+      "const": "sink"
+    },
+    "mode": {
+      "const": "export"
+    },
+    "redaction_profile": {
+      "const": "prose",
+      "description": "Sinks receive prose records already redacted by the core."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fs.write_jsonl",
+          "description": "Write a complete JSONL file atomically. Version 1 grants no delete, rename, network or append capability."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1024,
+          "pattern": "^~/[A-Za-z0-9._/-]*$",
+          "description": "Home-relative root under which a destination may be written."
+        }
+      }
+    }
+  }
+}

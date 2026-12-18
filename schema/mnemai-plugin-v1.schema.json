@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ichna:mnemai-plugin:1",
+  "title": "Ichna Mnemai source plugin manifest",
+  "description": "Manifest for an Ichna Mnemai source plugin. It declares the source kind, mode, redaction profile and host capabilities the plugin requires. The host validates the manifest and enforces those capabilities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "version", "id", "kind", "mode", "redaction_profile", "description", "capabilities"],
+  "properties": {
+    "contract": {
+      "const": "ichna.mnemai.plugin",
+      "description": "Identifies the document type. The value must equal ichna.mnemai.plugin."
+    },
+    "version": {
+      "const": 1,
+      "description": "Manifest schema version. Unsupported versions are rejected."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Stable plugin identity used in configuration, CLI output and coverage."
+    },
+    "kind": {
+      "enum": ["chat", "command"],
+      "description": "The record class the plugin contributes. Chat records are ingested into the archive; command records are read live."
+    },
+    "mode": {
+      "enum": ["ingest", "live"],
+      "description": "ingest reads a source during refresh and emits records. live answers bounded on-demand reads during recall without copying its store."
+    },
+    "redaction_profile": {
+      "enum": ["prose", "shell"],
+      "description": "Redaction profile applied by the core before record content is ranked, exported or sent to a peer. The host applies the manifest profile."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "One non-sensitive sentence shown by plugin inspection."
+    },
+    "client": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Optional wire value contributed to the recall client enumeration. Only chat plugins may declare it."
+    },
+    "client_aliases": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32,
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "description": "Optional historical wire values for the same client. Aliases are accepted on read; new records use client."
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {"$ref": "#/$defs/capability"},
+      "description": "Host capabilities required by the plugin. Paths must be declared here and resolved by the host."
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path"],
+      "properties": {
+        "kind": {
+          "enum": ["sqlite.read", "fs.read_jsonl"],
+          "description": "Host-mediated read capability. Version 1 supports sqlite.read and fs.read_jsonl only."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1024,
+          "pattern": "^~/[A-Za-z0-9._/-]*$",
+          "description": "Home-relative path the plugin may read. Absolute, traversing and shell-bearing paths are rejected."
+        }
+      }
+    }
+  }
+}
